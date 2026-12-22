@@ -1,0 +1,33 @@
+{
+  "toolchain": "Emscripten 5.0.7 (263db4cffa6f9fc2ec514a70abac81362ea41849)",
+  "runtime": {
+    "name": "Irrlicht Engine 1.9.0 alpha",
+    "upstream": "https://github.com/DarkFieldGames/irrlicht-web, based on https://github.com/zaki/irrlicht at 97472da9c22ae4a49dfcefb9da5156601fa6a82a",
+    "revision": "a6a94b611d4b65f26530144c6c4a6bc559b0b29b",
+    "license": "zlib-style Irrlicht license (include/irrlicht.h)",
+    "renderer": "Original Burning’s Video software renderer; SDL1 input and browser canvas presentation"
+  },
+  "distribution": "This repository. web_build/ contains the game patch, the pinned third-party commits and the build script",
+  "readiness": "First completed rendered frame sends dfg-game-ready; abort/window errors send dfg-game-error",
+  "title": "Khan Dema",
+  "source": {
+    "location": "local khan-dema repository snapshot",
+    "git_revision": "939fd25034d733c24b9e975e5e5ca24b60e05b6e",
+    "license": "GPL-3.0; original LICENSE and LICENSE.txt included"
+  },
+  "dependencies": {
+    "TinyXML": {
+      "revision": "f83a543bb42d3c75be3b7c1f9f74e1f8d5e6f86a",
+      "upstream": "https://github.com/robotology-dependencies/tinyxml",
+      "license": "zlib"
+    }
+  },
+  "changes": [
+    "Use original software2 renderer at 640×480; yield original loop with Asyncify/emscripten_sleep.",
+    "Replace native cAudio transport with browser Audio; preserve original OGG/WAV files, call sites and volumes.",
+    "Correct original uninitialized billboard parent pointers and float narrowing literals.",
+    "Use full resized GUI texture rectangles in software renderer; alias embedded 3DS DOS texture filename to original texture bytes.",
+    "Expose read-only ship/bullet/score telemetry for browser checks."
+  ],
+  "controls": "N new game; WASD or arrows move; Z or left mouse shoot; R toggle asteroids; B toggle background; Q/Escape end/quit."
+}
