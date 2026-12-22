@@ -72,3 +72,16 @@ clean_linux clean_win32:
 	@$(RM) $(DESTPATH)
 
 .PHONY: all all_win32 clean clean_linux clean_win32
+
+# Browser version
+PYTHON ?= python3
+
+.PHONY: web play
+
+# Build the browser version into web/.
+web:
+	$(PYTHON) web_build/build.py
+
+# Play it locally, building first if there is no build yet.
+play:
+	$(PYTHON) play_local.py

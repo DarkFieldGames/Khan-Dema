@@ -1,0 +1,520 @@
+diff --git a/background.h b/background.h
+index 1fa9772..85bf61e 100644
+--- a/background.h
++++ b/background.h
+@@ -21,7 +21,7 @@ Star::Star (core::vector3df startparam, u32 createtime):
+ list<scene::ISceneNode*>* Star::createShots () {
+     list<scene::ISceneNode*>* shots=new list<scene::ISceneNode*>();
+     int size = 2+(rand()%5);
+-    scene::ISceneNode* shot = smgr->addBillboardSceneNode(shot, core::dimension2d<f32>(size,size));
++    scene::ISceneNode* shot = smgr->addBillboardSceneNode(0, core::dimension2d<f32>(size,size));
+     shot->setMaterialFlag(video::EMF_LIGHTING, false);
+     shot->setMaterialType(video::EMT_TRANSPARENT_ADD_COLOR);
+     shot->setMaterialTexture(0, driver->getTexture("backgrounds/star.tga"));
+@@ -64,7 +64,7 @@ Nebula::Nebula (core::vector3df startparam, u32 createtime):
+ list<scene::ISceneNode*>* Nebula::createShots () {
+     list<scene::ISceneNode*>* shots=new list<scene::ISceneNode*>();
+     int size = (rand()%1280);
+-    scene::ISceneNode* shot = smgr->addBillboardSceneNode(shot, core::dimension2d<f32>(size,(800*size)/1280));
++    scene::ISceneNode* shot = smgr->addBillboardSceneNode(0, core::dimension2d<f32>(size,(800*size)/1280));
+     shot->setMaterialFlag(video::EMF_LIGHTING, false);
+     shot->setMaterialType(video::EMT_TRANSPARENT_ADD_COLOR);
+     shot->setMaterialTexture(0, driver->getTexture("backgrounds/clouds1.png"));
+diff --git a/collision.h b/collision.h
+index 819e571..3cf6185 100644
+--- a/collision.h
++++ b/collision.h
+@@ -30,8 +30,8 @@ if (a == core::vector3df(0,0,0)
+ /*
+ First, we define one of these rectangles for each object.
+ */
+-    float w [2] = {0.5*n,0.5*h};
+-    float W [2] = {0.5*N,0.5*H};
++    float w [2] = {0.5f*n,0.5f*h};
++    float W [2] = {0.5f*N,0.5f*H};
+ 
+     float F[4]; // first object.  x1,x2,y1,y2
+     float S[4]; // second object. X1,X2,Y1,Y2
+diff --git a/main.cpp b/main.cpp
+index c1bbebd..d3ce25b 100644
+--- a/main.cpp
++++ b/main.cpp
+@@ -1,167 +1,171 @@
+-#ifdef _MSC_VER
+-// We'll also define this to stop MSVC complaining about sprintf().
+-#define _CRT_SECURE_NO_WARNINGS
+-#pragma comment(lib, "Irrlicht.lib")
+-#endif
+-
+-#include <stdio.h>
+-#include <stdlib.h>
+-#include <irrlicht.h>
+-#include <iostream>
+-#include <sstream>
+-#include <string>
+-#include <vector>
+-#include <list>
+-#include <ctime>
+-#include <map>
+-
+-#include "/usr/include/tinyxml.h"
+-//#include "/usr/include/tinystr.h"
+-
+-using namespace irr;
+-using namespace std;
+-
+-#include "main.h"
+-#include "settings.h"
+-#include "gui.h"
+-#include "sound.h"
+-
+-#include "xmlread.h"
+-
+-#include "items.h"
+-#include "animators.h"
+-#include "collision.h"
+-
+-#include "background.h"
+-#include "particlefx.h"
+-#include "playership.h"
+-
+-#include "overlord.h"
+-
+-int main(int argc,char *argv[]) {
+-    // set random seed to something random
+-    srand(time(NULL));
+-    
+-    MyEventReceiver *receiver = new MyEventReceiver;
+-    
+-    Settings settings;
+-    settings.get();
+-    
+-    // parse arguments
+-    if (argc >= 3){
+-        settings.resolution = core::dimension2d<u32>(atoi(argv[1]),atoi(argv[2]));
+-    }
+-    if (argc >= 4) {
+-        char wnum = *argv[3];
+-        if (wnum == 'w') {
+-          settings.windowed = 1;
+-        } else if (wnum == 'f') {
+-            settings.windowed = 0;
+-        }
+-    }
+-    settings.write();
+-
+-    // now the dimensions can be used to create the real device
+-    if (settings.rendername == "software") {
+-        device = createDevice(video::EDT_SOFTWARE, settings.resolution, 32, !((bool)settings.windowed), false, true, receiver);
+-    } else if (settings.rendername == "software2") {
+-        device = createDevice(video::EDT_BURNINGSVIDEO, settings.resolution, 32, !((bool)settings.windowed), false, true, receiver);
+-    } else {
+-        device = createDevice(video::EDT_OPENGL, settings.resolution, 32, !((bool)settings.windowed), false, true, receiver);
+-    }
+-
+-    if (device == 0)
+-        return 1; // could not create selected driver.
+-
+-    // Set global pointers to the VideoDriver, SceneManager and GUIEnvironment
+-    driver = device->getVideoDriver();
+-    smgr = device->getSceneManager();
+-    env = device->getGUIEnvironment();
+-    
+-    // Set some GUI things
+-    IGUISkin* skin = env->getSkin();
+-    IGUIFont* font = env->getFont("fontlucida.png");
+-    if (font) {
+-            skin->setFont(font);
+-    };
+-    device->setResizable(true);
+-    
+-    smgr->setAmbientLight(video::SColorf(0.2,0.2,0.2,1));
+-    
+-    
+-    // Create the Overlord! This tells everything else what to do.
+-    SfxHandler sounds;
+-    Overlord control (receiver, settings, sounds);
+-
+-    // Some optional point lights
+-    /*
+-    scene::ISceneNode* lightnode1 = 0;
+-    lightnode1 = smgr->addLightSceneNode(0, core::vector3df(-200,0,-300),
+-        video::SColorf(0.2f, 0.2f, 0.2f, 0.2f), 450.0f);
+-    scene::ISceneNode* lightnode2 = 0;
+-    lightnode2 = smgr->addLightSceneNode(0, core::vector3df(200,400,-300),
+-        video::SColorf(0.3f, 0.3f, 0.3f, 0.3f), 350.0f);
+-    */
+-
+-    // The camera. A useful thing to have.
+-    // This should really be part of Overlord, I reckon. I'll sort that out some time.
+-    scene::ICameraSceneNode* cam = smgr->addCameraSceneNode();
+-    int fpos = 70;
+-    int tilt = 200;
+-        cam->setPosition(core::vector3df(0,fpos,-800));
+-        cam->setTarget(core::vector3df(0,fpos+tilt,0));
+-        cam->setFOV(3.141592654/4.0); 
+-
+-
+-    // In order to do framerate independent movement, we have to know
+-    // how long it was since the last frame
+-    u32 then = device->getTimer()->getTime();
+-    int lastFPS = -1;
+-    
+-    smgr->setShadowColor(video::SColor(150,0,0,0));
+-
+-    // To begin the game when the program starts, uncomment this line.
+-//    control.KillGUI(); control.BeginGame(0);
+-    
+-    // Each game frame:
+-    while(device->run()) {
+-        
+-        // Work out a frame delta time.
+-        const u32 now = device->getTimer()->getTime();
+-        const f32 frameDeltaTime = (f32)(now - then) / 1000.f; // Time in seconds
+-        then = now;
+-        
+-        
+-        control.UpdateState(now,frameDeltaTime); // Update the game state
+-        
+-        control.UpdateWorld(now,frameDeltaTime); // Update the objects in the universe
+-        
+-        if (control.gamestate == 1) // If the game's playing, update the player position etc
+-            control.UpdatePlayer(now,frameDeltaTime);
+-        
+-        driver->beginScene(true, true, video::SColor(255,0,0,0));
+-        smgr->drawAll(); // draw the 3d scene
+-        env->drawAll();  // draw the GUI
+-        driver->endScene();
+-
+-        int fps = driver->getFPS();
+-
+-        // Set the window title
+-        if (lastFPS != fps)
+-        {
+-            core::stringw tmp(L"Khan Dema [");
+-            tmp += driver->getName();
+-            tmp += L"] fps: ";
+-            tmp += fps;
+-
+-            device->setWindowCaption(tmp.c_str());
+-            lastFPS = fps;
+-        }
+-    // End of frame.
+-    }
+-
+-    // In the end, delete the Irrlicht device.
+-    device->drop();
+-    control.sounds.kill();
+-    return 0;
+-}
++#ifdef _MSC_VER
++// We'll also define this to stop MSVC complaining about sprintf().
++#define _CRT_SECURE_NO_WARNINGS
++#pragma comment(lib, "Irrlicht.lib")
++#endif
++
++#include <stdio.h>
++#include <stdlib.h>
++#include <irrlicht.h>
++#include <iostream>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <list>
++#include <ctime>
++#include <map>
++
++#include "tinyxml.h"
++#include <emscripten.h>
++//#include "/usr/include/tinystr.h"
++
++using namespace irr;
++using namespace std;
++
++#include "main.h"
++#include "settings.h"
++#include "gui.h"
++#include "sound.h"
++
++#include "xmlread.h"
++
++#include "items.h"
++#include "animators.h"
++#include "collision.h"
++
++#include "background.h"
++#include "particlefx.h"
++#include "playership.h"
++
++#include "overlord.h"
++
++int main(int argc,char *argv[]) {
++    // set random seed to something random
++    srand(time(NULL));
++    
++    MyEventReceiver *receiver = new MyEventReceiver;
++    
++    Settings settings;
++    settings.get();
++    settings.resolution = core::dimension2d<u32>(640,480);
++    settings.windowed=1; settings.rendername="software2";
++    
++    // parse arguments
++    if (argc >= 3){
++        settings.resolution = core::dimension2d<u32>(atoi(argv[1]),atoi(argv[2]));
++    }
++    if (argc >= 4) {
++        char wnum = *argv[3];
++        if (wnum == 'w') {
++          settings.windowed = 1;
++        } else if (wnum == 'f') {
++            settings.windowed = 0;
++        }
++    }
++    settings.write();
++
++    // now the dimensions can be used to create the real device
++    if (settings.rendername == "software") {
++        device = createDevice(video::EDT_SOFTWARE, settings.resolution, 32, !((bool)settings.windowed), false, true, receiver);
++    } else if (settings.rendername == "software2") {
++        device = createDevice(video::EDT_BURNINGSVIDEO, settings.resolution, 32, !((bool)settings.windowed), false, true, receiver);
++    } else {
++        device = createDevice(video::EDT_OPENGL, settings.resolution, 32, !((bool)settings.windowed), false, true, receiver);
++    }
++
++    if (device == 0)
++        return 1; // could not create selected driver.
++
++    // Set global pointers to the VideoDriver, SceneManager and GUIEnvironment
++    driver = device->getVideoDriver();
++    smgr = device->getSceneManager();
++    env = device->getGUIEnvironment();
++    
++    // Set some GUI things
++    IGUISkin* skin = env->getSkin();
++    IGUIFont* font = env->getFont("fontlucida.png");
++    if (font) {
++            skin->setFont(font);
++    };
++    device->setResizable(true);
++    
++    smgr->setAmbientLight(video::SColorf(0.2,0.2,0.2,1));
++    
++    
++    // Create the Overlord! This tells everything else what to do.
++    SfxHandler sounds;
++    Overlord control (receiver, settings, sounds);
++
++    // Some optional point lights
++    /*
++    scene::ISceneNode* lightnode1 = 0;
++    lightnode1 = smgr->addLightSceneNode(0, core::vector3df(-200,0,-300),
++        video::SColorf(0.2f, 0.2f, 0.2f, 0.2f), 450.0f);
++    scene::ISceneNode* lightnode2 = 0;
++    lightnode2 = smgr->addLightSceneNode(0, core::vector3df(200,400,-300),
++        video::SColorf(0.3f, 0.3f, 0.3f, 0.3f), 350.0f);
++    */
++
++    // The camera. A useful thing to have.
++    // This should really be part of Overlord, I reckon. I'll sort that out some time.
++    scene::ICameraSceneNode* cam = smgr->addCameraSceneNode();
++    int fpos = 70;
++    int tilt = 200;
++        cam->setPosition(core::vector3df(0,fpos,-800));
++        cam->setTarget(core::vector3df(0,fpos+tilt,0));
++        cam->setFOV(3.141592654/4.0); 
++
++
++    // In order to do framerate independent movement, we have to know
++    // how long it was since the last frame
++    u32 then = device->getTimer()->getTime();
++    int lastFPS = -1;
++    
++    smgr->setShadowColor(video::SColor(150,0,0,0));
++
++    // To begin the game when the program starts, uncomment this line.
++//    control.KillGUI(); control.BeginGame(0);
++    
++    // Each game frame:
++    while(device->run()) {
++        emscripten_sleep(16);
++        
++        // Work out a frame delta time.
++        const u32 now = device->getTimer()->getTime();
++        const f32 frameDeltaTime = (f32)(now - then) / 1000.f; // Time in seconds
++        then = now;
++        
++        
++        control.UpdateState(now,frameDeltaTime); // Update the game state
++        
++        control.UpdateWorld(now,frameDeltaTime); // Update the objects in the universe
++        
++        if (control.gamestate == 1) // If the game's playing, update the player position etc
++            control.UpdatePlayer(now,frameDeltaTime);
++        
++        driver->beginScene(true, true, video::SColor(255,0,0,0));
++        smgr->drawAll(); // draw the 3d scene
++        env->drawAll();  // draw the GUI
++        driver->endScene();
++
++        int fps = driver->getFPS();
++
++        // Set the window title
++        if (lastFPS != fps)
++        {
++            core::stringw tmp(L"Khan Dema [");
++            tmp += driver->getName();
++            tmp += L"] fps: ";
++            tmp += fps;
++
++            device->setWindowCaption(tmp.c_str());
++            lastFPS = fps;
++        }
++    // End of frame.
++    }
++
++    // In the end, delete the Irrlicht device.
++    device->drop();
++    control.sounds.kill();
++    return 0;
++}
+diff --git a/overlord.h b/overlord.h
+index 01817e6..2bf6898 100644
+--- a/overlord.h
++++ b/overlord.h
+@@ -356,6 +356,7 @@ void Overlord::UpdatePlayer(u32 now, f32 frameDeltaTime) {
+     /* Check if keys W, S, A or D are being held down, and move the
+     player node around respectively. */
+     core::vector3df nodePosition = playership->getPosition();
++    EM_ASM({window.dfgState=Object();window.dfgState.game=1;window.dfgState.x=$0;window.dfgState.y=$1;window.dfgState.bullets=$2;window.dfgState.score=$3;},nodePosition.X,nodePosition.Y,(int)bullets.size(),score);
+     
+     if((receiver->IsKeyDown(irr::KEY_KEY_W) or receiver->IsKeyDown(irr::KEY_UP)) and nodePosition.Y <= maxY)
+         nodePosition.Y += MOVEMENT_SPEED * frameDeltaTime;
+@@ -448,6 +449,7 @@ void Overlord::MakeGUI() {
+     showcontrols = false;
+     title = env->addImage(driver->getTexture("gui/title1.png"),
+                           core::position2d<int>((resolutionX/2 - 180), 1*resolutionY/7 ));
++    static_cast<gui::IGUIImage*>(title)->setScaleImage(true);
+     
+       core::rect<s32> newgamebox  = core::rect<s32>(resolutionX/5,( 4*resolutionY/7)    ,resolutionX/5 + 168,(4*resolutionY/7)    +34); 
+       core::rect<s32> controlbox  = core::rect<s32>(resolutionX/5,( 4*resolutionY/7)+ 60,resolutionX/5 + 159,(4*resolutionY/7) +60+34); 
+@@ -456,14 +458,17 @@ void Overlord::MakeGUI() {
+       controls = env->addButton(controlbox,0,GUI_ID_CONTROLS_BUTTON); 
+       quitgame = env->addButton(quitgamebox,0,GUI_ID_QUIT_BUTTON); 
+     
+-      newgame->setImage(driver->getTexture("gui/smallnewgame.png"));
++      newgame->setImage(driver->getTexture("gui/smallnewgame.png"), core::rect<s32>(core::position2di(0,0), driver->getTexture("gui/smallnewgame.png")->getSize()));
++      newgame->setScaleImage(true);
+       newgame->setUseAlphaChannel(true); 
+       newgame->setDrawBorder(0);
+       newgame->setDrawBorder(0);
+-      controls->setImage(driver->getTexture("gui/smallcontrols.png"));
++      controls->setImage(driver->getTexture("gui/smallcontrols.png"),core::rect<s32>(core::position2di(0,0),driver->getTexture("gui/smallcontrols.png")->getSize()));
++      controls->setScaleImage(true);
+       controls->setUseAlphaChannel(true); 
+       controls->setDrawBorder(0);
+-      quitgame->setImage(driver->getTexture("gui/smallquit.png"));
++      quitgame->setImage(driver->getTexture("gui/smallquit.png"),core::rect<s32>(core::position2di(0,0),driver->getTexture("gui/smallquit.png")->getSize()));
++      quitgame->setScaleImage(true);
+       quitgame->setUseAlphaChannel(true); 
+       quitgame->setDrawBorder(0);
+ }
+diff --git a/settings.h b/settings.h
+index 22f0272..03120fe 100644
+--- a/settings.h
++++ b/settings.h
+@@ -17,7 +17,7 @@ Settings::Settings () {
+ 
+ void Settings::defaults() {
+         IrrlichtDevice *nulldevice = createDevice(video::EDT_NULL);
+-        resolution = nulldevice->getVideoModeList()->getDesktopResolution();
++        resolution = core::dimension2du(640,480);
+         windowed = 0;
+         nulldevice -> drop();
+         soundvol = 0.50;
+diff --git a/sound.h b/sound.h
+index 1e8a7bb..c18e468 100644
+--- a/sound.h
++++ b/sound.h
+@@ -1,69 +1,15 @@
+-#include "cAudio.h"
++// Browser audio adapter for original SfxHandler call sites, 2026-11-02.
++#include "irrlicht_web_audio.h"
+ 
+ class SfxHandler {
++ Settings settings;
+ public:
+-    void init();
+-    void update();
+-    void beginmusic();
+-    void mediumExplo();
+-    void YouDie();
+-    void setVol(Settings);
+-    void kill();
+-    SfxHandler();
+-private:
+-    cAudio::IAudioManager* manager;
+-    cAudio::IAudioSource* music;
+-    cAudio::IAudioSource* death;
+-    list<cAudio::IAudioSource*> fooms;
+-    Settings settings;
++ SfxHandler() {}
++ void init() {}
++ void update() {}
++ void beginmusic() {irrweb::playSound("BS-Connected.ogg",settings.musicvol,true);}
++ void mediumExplo() {irrweb::playSound("explo01.wav",settings.soundvol,false);}
++ void YouDie() {irrweb::playSound("youdie.wav",settings.soundvol*0.3,false);}
++ void setVol(Settings value) {settings=value;}
++ void kill() {irrweb::stopAllSounds();}
+ };
+-
+-SfxHandler::SfxHandler() {
+-}
+-
+-void SfxHandler::init() {
+-    manager = cAudio::createAudioManager(false);
+-    manager->initialize(manager->getAvailableDeviceName(0));
+-    
+-    music = manager->create("discovery","BS-Connected.ogg",true);
+-    music->setVolume(settings.musicvol);
+-    death = manager->create("youdie","youdie.wav",true);
+-    death->setVolume(0.3*settings.soundvol);
+-};
+-
+-void SfxHandler::beginmusic() {
+-    if (not music->isPlaying())
+-        music->play2d(true);
+-}
+-
+-void SfxHandler::setVol(Settings thesettings) {
+-    settings = thesettings;
+-}
+-
+-void SfxHandler::kill() {
+-    //Delete all IAudio sounds
+-    manager->releaseAllSources();
+-    //Shutdown cAudio
+-    manager->shutDown();
+-    cAudio::destroyAudioManager(manager);
+-}
+-
+-void SfxHandler::YouDie() {
+-    death->play2d(false);
+-}
+-
+-void SfxHandler::mediumExplo() {
+-    bool exploding = false;
+-    for (list<cAudio::IAudioSource*>::iterator bang = fooms.begin(); bang != fooms.end(); bang++) {
+-        if (not exploding and not (*bang)->isPlaying() ) {
+-            (*bang)->play2d(false);
+-            exploding = true;
+-        }
+-    }
+-    if (not exploding) {
+-        cAudio::IAudioSource* explodingness = manager->create("explo04","explo01.wav",true);
+-        explodingness->setVolume(settings.soundvol);
+-        explodingness->play2d(false);
+-        fooms.push_back(explodingness);
+-    }
+-}
+\ No newline at end of file
